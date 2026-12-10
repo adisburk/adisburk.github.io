@@ -1,19 +1,39 @@
 <!DOCTYPE html>
- <html>
-   <head>
-     <title>Just a clicker</title>
-     <button type="button" id="btn">Click</button>
-     <span id="count">0</span>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Just a clicker</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      position: relative;
+      font-family: sans-serif;
+      user-select: none;
+    }
 
-    <script>
-     let value=0;
-     const btn=Document.getElementById("btn");
-     const count=Document.getElementById("count");
+    #count {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 48px;
+    }
 
-     btn.addEventListener("click", () => {
-      value+=1;
-      count.textContent = value;
-     });
-    </script>
-   </head>
- </html>
+    button {
+      position: absolute;
+      top: calc(50% + 90px);
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 24px 56px;
+      font-size: 28px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="count">0</div>
+  <button type="button" onclick="count.textContent++">Click me</button>
+</body>
+</html>
