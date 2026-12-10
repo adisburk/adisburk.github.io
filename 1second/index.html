@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>1.000 second</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="time">0.000</div>
+  <div>
+    <button id="btn">Start</button>
+    <button id="restart">Restart</button>
+  </div>
+
+  <script>
+    let ms = 0;
+    let timer = null;
+
+    const timeText = document.getElementById('time');
+    const btn = document.getElementById('btn');
+    const restart = document.getElementById('restart');
+
+    btn.onclick = function () {
+      if (ms >= 10000) return;
+
+      if (timer === null) {
+        btn.textContent = 'Stop';
+
+        timer = setInterval(function () {
+          ms = ms + 10;
+
+          if (ms >= 10000) {
+            ms = 10000;
+            clearInterval(timer);
+            timer = null;
+            btn.textContent = 'Start';
+          }
+
+          timeText.textContent = (ms / 1000).toFixed(3);
+        }, 10);
+      } else {
+        clearInterval(timer);
+        timer = null;
+        btn.textContent = 'Start';
+      }
+    };
+
+    restart.onclick = function () {
+      clearInterval(timer);
+      timer = null;
+      ms = 0;
+      timeText.textContent = '0.000';
+      btn.textContent = 'Start';
+    };
+  </script>
+
+</body>
+</html>
