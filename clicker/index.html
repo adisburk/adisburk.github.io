@@ -2,6 +2,18 @@
  <html>
    <head>
      <title>Just a clicker</title>
-     <button class=".button">Click</button>
+     <button type="button" id="btn">Click</button>
+     <span id="count">0</span>
+
+    <script>
+     let value=0;
+     const btn=Document.getElementById("btn");
+     const count=Document.getElementById("count");
+
+     btn.addEventListener("click", () => {
+      value+=1;
+      count.textContent = value;
+     });
+    </script>
    </head>
  </html>
