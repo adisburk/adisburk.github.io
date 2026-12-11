@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Fallen jump</title>
+  <meta charset="UTF-8">
+  <!-- Disable pinch-zoom and double-tap zoom on mobile -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+</head>
+<body style="margin: 0; overflow: hidden; user-select: none; -webkit-user-select: none;">
+
+  <canvas id="game" style="background: #ffffff; display: block; touch-action: manipulation;"></canvas>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    // Adapt player X position for narrow mobile screens (max 250px, or 25% of screen width)
+    const playerX = Math.min(250, canvas.width * 0.25);
+    const playerSize = 75;
+    let playerY = canvas.height / 3;
+    let playerSpeed = 0;
+
+    const pipeWidth = 100;
+    const gap = 150;
+    const pipeSpacing = 800;
+
+    function createPipes() {
+      return [
+        { x: canvas.width,                   top: 150 },
+        { x: canvas.width + pipeSpacing,     top: 250 },
+        { x: canvas.width + pipeSpacing * 2, top: 100 },
+        { x: canvas.width + pipeSpacing * 3, top: 200 }
+      ];
+    }
+
+    let pipes = createPipes();
+    let score = 0;
+    let isGameOver = false;
+    let canRestart = false;
+    let lastTime = performance.now(); // Used to lock speed across 60Hz and 120Hz screens
+
+    function jump() {
+      if (isGameOver) {
+        if (!canRestart) return;
+
+        playerY = canvas.height / 3;
+        playerSpeed = 0;
+        pipes = createPipes();
+        score = 0;
+        isGameOver = false;
+        canRestart = false;
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      } else {
+        playerSpeed = -10;
+      }
+    }
+
+    // Keyboard controls (Space and ArrowUp)
+    document.addEventListener('keydown', function(event) {
+      if (event.code === 'Space' || event.code === 'ArrowUp') {
+        jump();
+      }
+    });
+
+    // Universal instant input for both mouse clicks and mobile screen taps
+    canvas.addEventListener('pointerdown', function(event) {
+      // Allow left mouse button (0) or touch screen
+      if (event.pointerType === 'touch' || event.button === 0) {
+        jump();
+      }
+    });
+
+    function loop(currentTime) {
+      if (isGameOver) return;
+
+      // Calculate delta time multiplier (1.0 at 60 FPS, 0.5 at 120 FPS)
+      const dt = (currentTime - lastTime) / (1000 / 60);
+      lastTime = currentTime;
+
+      // Prevent huge jumps if the user switches browser tabs
+      const safeDt = Math.min(dt, 3);
+
+      // 1. Clear screen
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 2. Move and draw player
+      playerSpeed += 0.5 * safeDt;
+      playerY += playerSpeed * safeDt;
+
+      ctx.fillStyle = 'black';
+      ctx.beginPath();
+      ctx.arc(playerX + playerSize / 2, playerY + playerSize / 2, playerSize / 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Check floor or ceiling collision
+      if (playerY < 0 || playerY + playerSize > canvas.height) {
+        isGameOver = true;
+      }
+
+      // 3. Move, check, and draw pipes
+      const radius = playerSize / 2;
+      const centerX = playerX + radius;
+      const centerY = playerY + radius;
+
+      for (let p of pipes) {
+        p.x -= 10 * safeDt;
+
+        if (p.x + pipeWidth < 0) {
+          p.x += pipeSpacing * pipes.length;
+          p.top = Math.random() * (canvas.height - gap - 100) + 50;
+          score++;
+        }
+
+        // Exact circle-to-rectangle collision check
+        const closestTopX = Math.max(p.x, Math.min(centerX, p.x + pipeWidth));
+        const closestTopY = Math.max(0, Math.min(centerY, p.top));
+        const distTop = Math.hypot(centerX - closestTopX, centerY - closestTopY);
+
+        const bottomPipeY = p.top + gap;
+        const closestBottomX = Math.max(p.x, Math.min(centerX, p.x + pipeWidth));
+        const closestBottomY = Math.max(bottomPipeY, Math.min(centerY, canvas.height));
+        const distBottom = Math.hypot(centerX - closestBottomX, centerY - closestBottomY);
+
+        if (distTop < radius || distBottom < radius) {
+          isGameOver = true;
+        }
+
+        ctx.fillStyle = 'black';
+        ctx.fillRect(p.x, 0, pipeWidth, p.top);
+        ctx.fillRect(p.x, bottomPipeY, pipeWidth, canvas.height - bottomPipeY);
+      }
+
+      // 4. Draw bold English text with white outline
+      ctx.font = 'bold 32px Arial';
+      ctx.strokeStyle = 'white';
+      ctx.lineWidth = 6;
+      ctx.lineJoin = 'round';
+      ctx.fillStyle = 'black';
+
+      ctx.strokeText('Score: ' + score, 20, 45);
+      ctx.fillText('Score: ' + score, 20, 45);
+
+      if (isGameOver) {
+        ctx.font = 'bold 48px Arial';
+        ctx.textAlign = 'center';
+        ctx.strokeText('Game Over!', canvas.width / 2, canvas.height / 2);
+        ctx.fillText('Game Over!', canvas.width / 2, canvas.height / 2);
+        ctx.textAlign = 'left';
+
+        setTimeout(() => {
+          canRestart = true;
+        }, 500);
+      } else {
+        requestAnimationFrame(loop);
+      }
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
