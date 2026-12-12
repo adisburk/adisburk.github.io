@@ -7,38 +7,46 @@
 </head>
 <body style="margin: 0; overflow: hidden; user-select: none; -webkit-user-select: none; background: #ffffff;">
 
-  <canvas id="game" style="background: #ffffff; display: block; touch-action: manipulation; image-rendering: pixelated;"></canvas>
+  <canvas id="game" style="background: #ffffff; display: block; touch-action: manipulation;"></canvas>
 
   <script>
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
 
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    // Fix blur on high-DPI / Retina phone screens
+    const dpr = window.devicePixelRatio || 1;
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
 
-    // Single proportional scale based on screen width (1.0 on desktop, proportionally smaller on mobile)
-    const scale = Math.min(1, canvas.width / 1200);
+    canvas.width = screenWidth * dpr;
+    canvas.height = screenHeight * dpr;
+    canvas.style.width = screenWidth + 'px';
+    canvas.style.height = screenHeight + 'px';
+    ctx.scale(dpr, dpr);
+
+    // Single proportional scale based on logical screen width
+    const scale = Math.min(1, screenWidth / 1200);
 
     const playerX = 250 * scale;
     const playerSize = 75 * scale;
-    let playerY = canvas.height * 0.4;
+    let playerY = screenHeight * 0.4;
     let playerSpeed = 0;
 
     const pipeWidth = 100 * scale;
-    const gap = playerSize * 2;        // Strictly 2x player size on any screen
-    const pipeSpacing = 800 * scale;   // Exact same spacing proportion everywhere
+    const gap = playerSize * 2;
+    const pipeSpacing = 800 * scale;
     const gameSpeed = 10 * scale;
     const gravity = 0.5 * scale;
     const jumpForce = -10 * scale;
 
     function createPipes() {
-      const startX = canvas.width * 0.75;
+      const startX = screenWidth * 0.75;
       return [
-        { x: startX,                   top: canvas.height * 0.25 },
-        { x: startX + pipeSpacing,     top: canvas.height * 0.42 },
-        { x: startX + pipeSpacing * 2, top: canvas.height * 0.20 },
-        { x: startX + pipeSpacing * 3, top: canvas.height * 0.35 },
-        { x: startX + pipeSpacing * 4, top: canvas.height * 0.30 }
+        { x: startX,                   top: screenHeight * 0.25 },
+        { x: startX + pipeSpacing,     top: screenHeight * 0.42 },
+        { x: startX + pipeSpacing * 2, top: screenHeight * 0.20 },
+        { x: startX + pipeSpacing * 3, top: screenHeight * 0.35 },
+        { x: startX + pipeSpacing * 4, top: screenHeight * 0.30 }
       ];
     }
 
@@ -60,7 +68,7 @@
       if (isGameOver) {
         if (!canRestart) return;
 
-        playerY = canvas.height * 0.4;
+        playerY = screenHeight * 0.4;
         playerSpeed = jumpForce;
         pipes = createPipes();
         score = 0;
@@ -92,8 +100,8 @@
       lastTime = currentTime;
       const safeDt = Math.min(dt, 3);
 
-      // 1. Clear screen
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // 1. Clear logical screen
+      ctx.clearRect(0, 0, screenWidth, screenHeight);
 
       // 2. Move player only after first tap
       if (isStarted) {
@@ -108,7 +116,7 @@
       ctx.fill();
 
       // Check floor or ceiling collision
-      if (playerY < 0 || playerY + playerSize > canvas.height) {
+      if (playerY < 0 || playerY + playerSize > screenHeight) {
         isGameOver = true;
       }
 
@@ -124,7 +132,7 @@
 
         if (p.x + pipeWidth < 0) {
           p.x += pipeSpacing * pipes.length;
-          p.top = Math.random() * (canvas.height - gap - 100 * scale) + 50 * scale;
+          p.top = Math.random() * (screenHeight - gap - 100 * scale) + 50 * scale;
           score++;
         }
 
@@ -134,7 +142,7 @@
 
         const bottomPipeY = p.top + gap;
         const closestBottomX = Math.max(p.x, Math.min(centerX, p.x + pipeWidth));
-        const closestBottomY = Math.max(bottomPipeY, Math.min(centerY, canvas.height));
+        const closestBottomY = Math.max(bottomPipeY, Math.min(centerY, screenHeight));
         const distBottom = Math.hypot(centerX - closestBottomX, centerY - closestBottomY);
 
         if (distTop < radius || distBottom < radius) {
@@ -143,10 +151,10 @@
 
         ctx.fillStyle = 'black';
         ctx.fillRect(p.x, 0, pipeWidth, p.top);
-        ctx.fillRect(p.x, bottomPipeY, pipeWidth, canvas.height - bottomPipeY);
+        ctx.fillRect(p.x, bottomPipeY, pipeWidth, screenHeight - bottomPipeY);
       }
 
-      // 4. Draw proportionally scaled UI text
+      // 4. Draw sharp UI text
       const uiScale = Math.max(0.55, scale);
       ctx.font = 'bold ' + Math.round(32 * uiScale) + 'px Arial';
       ctx.strokeStyle = 'white';
@@ -160,16 +168,16 @@
       if (!isStarted) {
         ctx.font = 'bold ' + Math.round(42 * uiScale) + 'px Arial';
         ctx.textAlign = 'center';
-        ctx.strokeText('Tap to Jump', canvas.width / 2, canvas.height * 0.25);
-        ctx.fillText('Tap to Jump', canvas.width / 2, canvas.height * 0.25);
+        ctx.strokeText('Tap to Jump', screenWidth / 2, screenHeight * 0.25);
+        ctx.fillText('Tap to Jump', screenWidth / 2, screenHeight * 0.25);
         ctx.textAlign = 'left';
       }
 
       if (isGameOver) {
         ctx.font = 'bold ' + Math.round(48 * uiScale) + 'px Arial';
         ctx.textAlign = 'center';
-        ctx.strokeText('Game Over!', canvas.width / 2, canvas.height / 2);
-        ctx.fillText('Game Over!', canvas.width / 2, canvas.height / 2);
+        ctx.strokeText('Game Over!', screenWidth / 2, screenHeight / 2);
+        ctx.fillText('Game Over!', screenWidth / 2, screenHeight / 2);
         ctx.textAlign = 'left';
 
         setTimeout(() => {
