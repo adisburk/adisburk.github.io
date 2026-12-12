@@ -100,8 +100,9 @@
       lastTime = currentTime;
       const safeDt = Math.min(dt, 3);
 
-      // 1. Clear logical screen
-      ctx.clearRect(0, 0, screenWidth, screenHeight);
+      // 1. Clear screen AND explicitly fill white background (required for 'difference' blend mode)
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, screenWidth, screenHeight);
 
       // 2. Move player only after first tap
       if (isStarted) {
@@ -154,21 +155,18 @@
         ctx.fillRect(p.x, bottomPipeY, pipeWidth, screenHeight - bottomPipeY);
       }
 
-      // 4. Draw sharp UI text
+      // 4. Draw inverted text (no outline needed!)
       const uiScale = Math.max(0.55, scale);
-      ctx.font = 'bold ' + Math.round(32 * uiScale) + 'px Arial';
-      ctx.strokeStyle = 'white';
-      ctx.lineWidth = Math.max(3, Math.round(6 * uiScale));
-      ctx.lineJoin = 'round';
-      ctx.fillStyle = 'black';
+      ctx.save();
+      ctx.globalCompositeOperation = 'difference';
+      ctx.fillStyle = '#ffffff';
 
-      ctx.strokeText('Score: ' + score, 20 * uiScale, 45 * uiScale);
+      ctx.font = 'bold ' + Math.round(32 * uiScale) + 'px Arial';
       ctx.fillText('Score: ' + score, 20 * uiScale, 45 * uiScale);
 
       if (!isStarted) {
         ctx.font = 'bold ' + Math.round(42 * uiScale) + 'px Arial';
         ctx.textAlign = 'center';
-        ctx.strokeText('Tap to Jump', screenWidth / 2, screenHeight * 0.25);
         ctx.fillText('Tap to Jump', screenWidth / 2, screenHeight * 0.25);
         ctx.textAlign = 'left';
       }
@@ -176,14 +174,16 @@
       if (isGameOver) {
         ctx.font = 'bold ' + Math.round(48 * uiScale) + 'px Arial';
         ctx.textAlign = 'center';
-        ctx.strokeText('Game Over!', screenWidth / 2, screenHeight / 2);
         ctx.fillText('Game Over!', screenWidth / 2, screenHeight / 2);
         ctx.textAlign = 'left';
 
         setTimeout(() => {
           canRestart = true;
         }, 500);
-      } else {
+      }
+      ctx.restore(); // Reset blend mode back to normal
+
+      if (!isGameOver) {
         requestAnimationFrame(loop);
       }
     }
@@ -191,4 +191,5 @@
     requestAnimationFrame(loop);
   </script>
 </body>
-</html>
+  </html>
+  
